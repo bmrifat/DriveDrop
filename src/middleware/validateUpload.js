@@ -1,11 +1,14 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 const crypto = require('crypto');
 const multer = require('multer');
 const tokenService = require('../services/tokenService');
 const { tokenParamSchema } = require('../validators/schemas');
 
-const TMP_DIR = path.resolve(__dirname, '..', '..', 'tmp');
+const TMP_DIR = process.env.VERCEL
+  ? path.join(os.tmpdir(), 'drivedrop-tmp')
+  : path.resolve(__dirname, '..', '..', 'tmp');
 
 function ensureTmpDir() {
   if (!fs.existsSync(TMP_DIR)) {
