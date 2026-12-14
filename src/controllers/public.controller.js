@@ -2,7 +2,11 @@ const fs = require('fs');
 const path = require('path');
 const tokenService = require('../services/tokenService');
 const uploadService = require('../services/uploadService');
-const { tokenParamSchema } = require('../validators/schemas');
+const {
+  tokenParamSchema,
+  initResumableSchema,
+  completeResumableSchema,
+} = require('../validators/schemas');
 
 const UPLOAD_HTML_PATH = path.resolve(__dirname, '..', '..', 'public', 'upload.html');
 
@@ -45,8 +49,42 @@ async function uploadFile(req, res, next) {
   }
 }
 
+async function initUpload(req, res, next) {
+  try {
+    const body = initResumableSchema.parse(req.body);
+    const result = await uploadService.initResumableUpload({
+      collection: req.collection,
+      rawName: body.name,
+      fileName: body.fileName,
+      fileSize: body.fileSize,
+      headerBase64: body.headerBase64,
+      origin: req.headers.origin,
+    });
+    return res.status(200).json(result);
+  } catch (err) {
+    return next(err);
+  }
+}
+
+async function completeUpload(req, res, next) {
+  try {
+    const body = completeResumableSchema.parse(req.body);
+    const result = await uploadService.completeResumableUpload({
+      collectionId: req.collection.id,
+      completionToken: body.completionToken,
+      driveFileId: body.driveFileId,
+      ipAddress: req.ip,
+    });
+    return res.status(200).json(result);
+  } catch (err) {
+    return next(err);
+  }
+}
+
 module.exports = {
   serveUploadPage,
   getLinkInfo,
   uploadFile,
+  initUpload,
+  completeUpload,
 };

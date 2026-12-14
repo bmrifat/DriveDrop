@@ -23,7 +23,15 @@
   function formatBytes(bytes) {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
+
+  function formatMaxMb(mb) {
+    if (mb >= 1024) {
+      return `${(mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)} GB`;
+    }
+    return `${mb} MB`;
   }
 
   function getExtension(filename) {
@@ -55,8 +63,9 @@
       document.title = `${collectionConfig.title} — DriveDrop`;
 
       const typesText = collectionConfig.allowedTypes.map((t) => t.toUpperCase()).join(', ');
-      metaEl.textContent = `Allowed: ${typesText} • Max ${collectionConfig.maxFileMb} MB per file • Up to ${collectionConfig.maxFilesPerUser} files`;
-      dropHintEl.textContent = `${typesText} up to ${collectionConfig.maxFileMb} MB`;
+      const maxLabel = formatMaxMb(collectionConfig.maxFileMb);
+      metaEl.textContent = `Allowed: ${typesText} • Max ${maxLabel} per file • Up to ${collectionConfig.maxFilesPerUser} files`;
+      dropHintEl.textContent = `${typesText} up to ${maxLabel}`;
 
       fileInput.setAttribute(
         'accept',
@@ -231,46 +240,145 @@
     }
   }
 
-  function uploadSingleItem(item, uploaderName) {
-    return new Promise((resolve) => {
+  const CHUNK_SIZE = 16 * 1024 * 1024; // 16 MB (multiple of 256 KB for Google Drive)
+
+  async function readHeaderBase64(file) {
+    const slice = file.slice(0, 4100);
+    const buf = await slice.arrayBuffer();
+    const bytes = new Uint8Array(buf);
+    let binary = '';
+    for (let i = 0; i < bytes.length; i += 1) {
+      binary += String.fromCharCode(bytes[i]);
+    }
+    return btoa(binary);
+  }
+
+  function uploadChunkXhr(uploadUrl, chunkBlob, start, end, total, onProgress) {
+    return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
-      xhr.open('POST', `/api/upload/${encodeURIComponent(token)}`);
+      xhr.open('PUT', uploadUrl);
+      xhr.setRequestHeader('Content-Range', `bytes ${start}-${end}/${total}`);
 
       xhr.upload.addEventListener('progress', (e) => {
         if (e.lengthComputable) {
-          item.progress = Math.round((e.loaded / e.total) * 100);
-          renderQueue();
+          onProgress(e.loaded);
         }
       });
 
       xhr.addEventListener('load', () => {
-        if (xhr.status >= 200 && xhr.status < 300) {
-          item.status = 'success';
-          item.progress = 100;
-          item.error = null;
-        } else {
-          item.status = 'failed';
+        if (xhr.status === 308) {
+          resolve({ done: false, range: xhr.getResponseHeader('Range') });
+        } else if (xhr.status >= 200 && xhr.status < 300) {
           try {
             const data = JSON.parse(xhr.responseText);
-            item.error = data.error || 'Upload failed';
+            resolve({ done: true, driveFile: data });
           } catch {
-            item.error = `Upload failed (${xhr.status})`;
+            reject(new Error('Invalid response from Google Drive'));
           }
+        } else {
+          const err = new Error(`Drive upload failed (${xhr.status})`);
+          err.status = xhr.status;
+          reject(err);
         }
-        resolve();
       });
 
       xhr.addEventListener('error', () => {
-        item.status = 'failed';
-        item.error = 'Network error. Please try again.';
-        resolve();
+        const err = new Error('Network error during chunk upload');
+        err.transient = true;
+        reject(err);
       });
 
-      const formData = new FormData();
-      formData.append('name', uploaderName);
-      formData.append('file', item.file);
-      xhr.send(formData);
+      xhr.send(chunkBlob);
     });
+  }
+
+  async function uploadSingleItem(item, uploaderName) {
+    try {
+      const total = item.file.size;
+
+      if (!item.uploadUrl || !item.completionToken) {
+        const headerBase64 = await readHeaderBase64(item.file);
+        const initRes = await fetch(`/api/upload/${encodeURIComponent(token)}/init`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: uploaderName,
+            fileName: item.file.name,
+            fileSize: total,
+            headerBase64,
+          }),
+        });
+
+        const initData = await initRes.json().catch(() => ({}));
+        if (!initRes.ok) {
+          throw new Error(initData.error || `Failed to start upload (${initRes.status})`);
+        }
+
+        item.uploadUrl = initData.uploadUrl;
+        item.completionToken = initData.completionToken;
+        item.offset = 0;
+      }
+
+      let offset = item.offset || 0;
+      let driveFile = null;
+
+      while (offset < total) {
+        const end = Math.min(offset + CHUNK_SIZE, total) - 1;
+        const chunk = item.file.slice(offset, end + 1);
+
+        let attempt = 0;
+        let result = null;
+        while (attempt < 3) {
+          try {
+            result = await uploadChunkXhr(item.uploadUrl, chunk, offset, end, total, (loaded) => {
+              item.progress = Math.min(99, Math.round(((offset + loaded) / total) * 100));
+              renderQueue();
+            });
+            break;
+          } catch (err) {
+            attempt += 1;
+            const retryable = err.transient || err.status === 429 || err.status >= 500;
+            if (!retryable || attempt >= 3) {
+              throw err;
+            }
+            await new Promise((r) => setTimeout(r, 1000 * attempt));
+          }
+        }
+
+        if (result.done) {
+          driveFile = result.driveFile;
+          offset = total;
+          item.offset = total;
+          break;
+        }
+
+        offset = end + 1;
+        item.offset = offset;
+        item.progress = Math.min(99, Math.round((offset / total) * 100));
+        renderQueue();
+      }
+
+      const completeRes = await fetch(`/api/upload/${encodeURIComponent(token)}/complete`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          completionToken: item.completionToken,
+          driveFileId: driveFile.id,
+        }),
+      });
+
+      const completeData = await completeRes.json().catch(() => ({}));
+      if (!completeRes.ok) {
+        throw new Error(completeData.error || 'Failed to record upload');
+      }
+
+      item.status = 'success';
+      item.progress = 100;
+      item.error = null;
+    } catch (err) {
+      item.status = 'failed';
+      item.error = err.message || 'Upload failed';
+    }
   }
 
   async function startUpload() {

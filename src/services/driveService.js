@@ -3,7 +3,7 @@ const { google } = require('googleapis');
 
 const RETRY_DELAY_MS = 500;
 
-function getDriveClient() {
+function getOAuth2Client() {
   const clientId = process.env.GOOGLE_CLIENT_ID;
   const clientSecret = process.env.GOOGLE_CLIENT_SECRET;
   const redirectUri = process.env.GOOGLE_REDIRECT_URI;
@@ -17,8 +17,11 @@ function getDriveClient() {
 
   const oauth2Client = new google.auth.OAuth2(clientId, clientSecret, redirectUri);
   oauth2Client.setCredentials({ refresh_token: refreshToken });
+  return oauth2Client;
+}
 
-  return google.drive({ version: 'v3', auth: oauth2Client });
+function getDriveClient() {
+  return google.drive({ version: 'v3', auth: getOAuth2Client() });
 }
 
 function isTransientError(err) {
@@ -97,7 +100,61 @@ async function uploadFile({ filePath, fileName, mimeType, parentId }) {
   };
 }
 
+/**
+ * Creates a Google Drive Resumable Upload session URI for direct browser-to-Drive uploads.
+ * Passing `origin` binds Google Drive CORS headers to the caller's origin.
+ * @param {{ fileName: string, mimeType: string, sizeBytes: number, parentId: string, origin?: string }} params
+ * @returns {Promise<string>}
+ */
+async function createResumableUploadSession({ fileName, mimeType, sizeBytes, parentId, origin }) {
+  const oauth2Client = getOAuth2Client();
+  const { token } = await oauth2Client.getAccessToken();
+  if (!token) {
+    throw new Error('Failed to obtain Google OAuth2 access token');
+  }
+
+  const headers = {
+    Authorization: `Bearer ${token}`,
+    'Content-Type': 'application/json; charset=UTF-8',
+    'X-Upload-Content-Type': mimeType,
+    'X-Upload-Content-Length': String(sizeBytes),
+  };
+  if (origin) {
+    headers.Origin = origin;
+  }
+
+  const res = await withRetry(async () => {
+    const response = await fetch(
+      'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,name,size',
+      {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          name: fileName,
+          parents: [parentId],
+        }),
+      }
+    );
+
+    if (!response.ok) {
+      const errText = await response.text().catch(() => '');
+      const err = new Error(`Drive resumable init failed (${response.status}): ${errText}`);
+      err.status = response.status;
+      throw err;
+    }
+
+    return response;
+  });
+
+  const sessionUri = res.headers.get('location');
+  if (!sessionUri) {
+    throw new Error('Google Drive did not return a resumable upload Location header');
+  }
+  return sessionUri;
+}
+
 module.exports = {
   createFolder,
   uploadFile,
+  createResumableUploadSession,
 };

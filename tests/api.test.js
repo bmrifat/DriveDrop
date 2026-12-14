@@ -17,6 +17,7 @@ process.env.DRIVE_ROOT_FOLDER_ID = 'root_folder_123';
 jest.mock('../src/services/driveService', () => ({
   createFolder: jest.fn(),
   uploadFile: jest.fn(),
+  createResumableUploadSession: jest.fn(),
 }));
 
 const mockConn = {
@@ -293,5 +294,71 @@ describe('DriveDrop API', () => {
     expect(res.body.error).toMatch(/Failed to store file in Drive/i);
     // Only 2 pool.execute calls (resolveActiveCollection + count), no INSERT into uploads
     expect(pool.execute).toHaveBeenCalledTimes(2);
+  });
+
+  test('resumable init + complete works for 60 GB file and rejects disguised .exe', async () => {
+    const sixtyGbBytes = 60 * 1024 * 1024 * 1024;
+    const collectionRow = {
+      id: 10,
+      title: 'Large Videos',
+      drive_folder_id: 'col_drive_1',
+      create_uploader_subfolder: 0,
+      allowed_types: 'jpg,mp4',
+      max_file_mb: 61440,
+      max_files_per_user: 5,
+      expires_at: null,
+      collection_active: 1,
+      link_active: 1,
+    };
+
+    // 1. Disguised .exe -> .jpg rejected at /init
+    pool.execute.mockResolvedValueOnce([[collectionRow]]);
+    const badInit = await request(app)
+      .post('/api/upload/validtoken12/init')
+      .send({
+        name: 'Rafiq',
+        fileName: 'fake.jpg',
+        fileSize: 1024,
+        headerBase64: FAKE_EXE_BUFFER.toString('base64'),
+      });
+    expect(badInit.status).toBe(400);
+    expect(badInit.body.error).toMatch(/does not match its extension/i);
+
+    // 2. Valid 60 GB JPEG/MP4 header -> /init returns uploadUrl + completionToken
+    pool.execute
+      .mockResolvedValueOnce([[collectionRow]])
+      .mockResolvedValueOnce([[{ count: 0 }]]);
+    driveService.createResumableUploadSession.mockResolvedValueOnce(
+      'https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&upload_id=abc'
+    );
+
+    const initRes = await request(app)
+      .post('/api/upload/validtoken12/init')
+      .set('Origin', 'http://localhost:3000')
+      .send({
+        name: 'Rafiq',
+        fileName: 'big-photo.jpg',
+        fileSize: sixtyGbBytes,
+        headerBase64: VALID_JPEG_BUFFER.toString('base64'),
+      });
+
+    expect(initRes.status).toBe(200);
+    expect(initRes.body.uploadUrl).toContain('upload_id=abc');
+    expect(initRes.body.completionToken).toBeDefined();
+
+    // 3. /complete logs upload in MySQL
+    pool.execute
+      .mockResolvedValueOnce([[collectionRow]])
+      .mockResolvedValueOnce([{ insertId: 501 }]);
+
+    const completeRes = await request(app)
+      .post('/api/upload/validtoken12/complete')
+      .send({
+        completionToken: initRes.body.completionToken,
+        driveFileId: 'drive_60gb_file_id',
+      });
+
+    expect(completeRes.status).toBe(200);
+    expect(completeRes.body).toEqual({ ok: true, fileName: 'big-photo.jpg' });
   });
 });

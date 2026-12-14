@@ -14,7 +14,7 @@ const createCollectionSchema = z.object({
     ])
     .optional()
     .default(['jpg', 'jpeg', 'png', 'webp', 'pdf']),
-  maxFileMb: z.coerce.number().int().min(1).max(50).optional().default(10),
+  maxFileMb: z.coerce.number().int().min(1).max(102400).optional().default(10),
   maxFilesPerUser: z.coerce.number().int().min(1).max(100).optional().default(10),
   expiresAt: z
     .string()
@@ -47,10 +47,24 @@ const tokenParamSchema = z.object({
     .regex(/^[A-Za-z0-9_-]+$/, 'Invalid link token'),
 });
 
+const initResumableSchema = z.object({
+  name: z.string().trim().min(2, 'Uploader name must be between 2 and 60 characters').max(60),
+  fileName: z.string().trim().min(1, 'File name is required').max(255),
+  fileSize: z.coerce.number().int().positive('File size must be greater than 0'),
+  headerBase64: z.string().max(16384).optional().default(''),
+});
+
+const completeResumableSchema = z.object({
+  completionToken: z.string().min(1, 'Completion token is required'),
+  driveFileId: z.string().trim().min(1, 'Drive file ID is required').max(100),
+});
+
 module.exports = {
   loginSchema,
   createCollectionSchema,
   paginationSchema,
   idParamSchema,
   tokenParamSchema,
+  initResumableSchema,
+  completeResumableSchema,
 };
