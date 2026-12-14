@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DriveDrop — Admin Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
+  <header class="bg-white border-b border-slate-200">
+    <div class="max-w-5xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div>
+        <span class="text-xs font-semibold uppercase tracking-wider text-indigo-600">DriveDrop</span>
+        <h1 class="text-lg font-bold text-slate-900">Collections Dashboard</h1>
+      </div>
+      <button
+        id="logout-btn"
+        type="button"
+        class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100"
+      >
+        Logout
+      </button>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-6 space-y-8">
+    <!-- New Collection Form -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <h2 class="text-base font-semibold text-slate-900 mb-4">New Collection</h2>
+      <form id="create-form" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="sm:col-span-2">
+          <label for="col-title" class="block text-sm font-medium text-slate-700">Title</label>
+          <input
+            id="col-title"
+            type="text"
+            required
+            maxlength="150"
+            placeholder="e.g. Batch 93 Photos"
+            class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
+
+        <div>
+          <label for="col-types" class="block text-sm font-medium text-slate-700">Allowed Types (comma-separated)</label>
+          <input
+            id="col-types"
+            type="text"
+            value="jpg,jpeg,png,webp,pdf"
+            class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="col-max-mb" class="block text-sm font-medium text-slate-700">Max File (MB)</label>
+            <input
+              id="col-max-mb"
+              type="number"
+              min="1"
+              max="50"
+              value="10"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            />
+          </div>
+          <div>
+            <label for="col-max-files" class="block text-sm font-medium text-slate-700">Max Files/User</label>
+            <input
+              id="col-max-files"
+              type="number"
+              min="1"
+              max="100"
+              value="10"
+              class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label for="col-expires" class="block text-sm font-medium text-slate-700">Expires At (optional)</label>
+          <input
+            id="col-expires"
+            type="datetime-local"
+            class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
+        </div>
+
+        <div class="flex items-center gap-2 pt-5">
+          <input id="col-subfolder" type="checkbox" checked class="h-4 w-4 rounded border-slate-300 text-indigo-600" />
+          <label for="col-subfolder" class="text-sm text-slate-700">Create subfolder per uploader</label>
+        </div>
+
+        <div class="sm:col-span-2 flex items-center justify-between gap-4 pt-2">
+          <p id="create-error" class="text-sm text-rose-600 hidden"></p>
+          <button
+            id="create-btn"
+            type="submit"
+            class="ml-auto rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:bg-slate-300"
+          >
+            Create Collection
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Collections List -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-6">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-base font-semibold text-slate-900">Collections</h2>
+        <button id="refresh-btn" type="button" class="text-xs font-medium text-indigo-600 hover:underline">
+          Refresh
+        </button>
+      </div>
+
+      <div id="collections-loading" class="py-8 text-center text-sm text-slate-500">Loading collections...</div>
+      <div id="collections-empty" class="hidden py-8 text-center text-sm text-slate-500">
+        No collections yet. Create your first collection above.
+      </div>
+      <div id="collections-error" class="hidden py-4 text-sm text-rose-600"></div>
+
+      <div id="collections-table-wrap" class="hidden overflow-x-auto">
+        <table class="w-full text-left text-sm">
+          <thead class="border-b border-slate-200 text-xs uppercase text-slate-500">
+            <tr>
+              <th class="py-2.5 pr-4">Title</th>
+              <th class="py-2.5 px-3">Uploads</th>
+              <th class="py-2.5 px-3">Status</th>
+              <th class="py-2.5 pl-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="collections-tbody" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Uploads Modal -->
+  <div id="uploads-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-3xl max-h-[85vh] flex flex-col">
+      <div class="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <h3 id="modal-title" class="text-base font-semibold text-slate-900">Uploads</h3>
+        <button id="modal-close" type="button" class="rounded-lg px-2.5 py-1 text-sm text-slate-500 hover:bg-slate-100">
+          Close
+        </button>
+      </div>
+      <div class="flex-1 overflow-y-auto p-5">
+        <div id="modal-loading" class="py-8 text-center text-sm text-slate-500">Loading uploads...</div>
+        <div id="modal-empty" class="hidden py-8 text-center text-sm text-slate-500">No uploads yet.</div>
+        <div id="modal-error" class="hidden py-4 text-sm text-rose-600"></div>
+        <div id="modal-table-wrap" class="hidden overflow-x-auto">
+          <table class="w-full text-left text-sm">
+            <thead class="border-b border-slate-200 text-xs uppercase text-slate-500">
+              <tr>
+                <th class="py-2 pr-3">Uploader</th>
+                <th class="py-2 px-3">File</th>
+                <th class="py-2 px-3">Size</th>
+                <th class="py-2 pl-3">Time</th>
+              </tr>
+            </thead>
+            <tbody id="modal-tbody" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+      <div id="modal-pagination" class="hidden border-t border-slate-200 px-5 py-3 flex items-center justify-between text-xs text-slate-600">
+        <span id="modal-page-info"></span>
+        <div class="flex gap-2">
+          <button id="modal-prev" type="button" class="rounded-lg border border-slate-300 px-3 py-1 hover:bg-slate-50 disabled:opacity-40">
+            Previous
+          </button>
+          <button id="modal-next" type="button" class="rounded-lg border border-slate-300 px-3 py-1 hover:bg-slate-50 disabled:opacity-40">
+            Next
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/js/admin.js"></script>
+</body>
+</html>
