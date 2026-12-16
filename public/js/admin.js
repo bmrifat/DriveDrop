@@ -10,11 +10,6 @@
   const errorEl = document.getElementById('collections-error');
   const tableWrap = document.getElementById('collections-table-wrap');
   const tbody = document.getElementById('collections-tbody');
-  const statTotalCollections = document.getElementById('stat-total-collections');
-  const statActiveCollections = document.getElementById('stat-active-collections');
-  const statTotalUploads = document.getElementById('stat-total-uploads');
-  const maxMbInput = document.getElementById('col-max-mb');
-  const presetBtns = document.querySelectorAll('.preset-mb-btn');
 
   const modal = document.getElementById('uploads-modal');
   const modalTitle = document.getElementById('modal-title');
@@ -68,12 +63,6 @@
 
       loadingEl.classList.add('hidden');
       const collections = data.collections || [];
-
-      statTotalCollections.textContent = String(collections.length);
-      statActiveCollections.textContent = String(collections.filter((c) => c.isActive).length);
-      statTotalUploads.textContent = String(
-        collections.reduce((sum, c) => sum + (c.uploadCount || 0), 0)
-      );
 
       if (collections.length === 0) {
         emptyEl.classList.remove('hidden');
@@ -259,11 +248,6 @@
       modal.classList.add('hidden');
     }
   });
-  presetBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      maxMbInput.value = btn.getAttribute('data-preset-mb');
-    });
-  });
   modalPrev.addEventListener('click', () => {
     if (activeModalPage > 1) {
       openUploadsModal(activeModalCollectionId, modalTitle.textContent.replace(/^Uploads — /, ''), activeModalPage - 1);
@@ -313,7 +297,7 @@
       createError.classList.remove('hidden');
     } finally {
       createBtn.disabled = false;
-      createBtn.textContent = 'Create Collection';
+      createBtn.textContent = 'Create Link';
     }
   });
 
