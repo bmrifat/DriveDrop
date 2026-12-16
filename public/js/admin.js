@@ -10,6 +10,11 @@
   const errorEl = document.getElementById('collections-error');
   const tableWrap = document.getElementById('collections-table-wrap');
   const tbody = document.getElementById('collections-tbody');
+  const statTotalCollections = document.getElementById('stat-total-collections');
+  const statActiveCollections = document.getElementById('stat-active-collections');
+  const statTotalUploads = document.getElementById('stat-total-uploads');
+  const maxMbInput = document.getElementById('col-max-mb');
+  const presetBtns = document.querySelectorAll('.preset-mb-btn');
 
   const modal = document.getElementById('uploads-modal');
   const modalTitle = document.getElementById('modal-title');
@@ -30,7 +35,15 @@
   function formatBytes(bytes) {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-    return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+  }
+
+  function formatMaxMb(mb) {
+    if (mb >= 1024) {
+      return `${(mb / 1024).toFixed(mb % 1024 === 0 ? 0 : 1)} GB`;
+    }
+    return `${mb} MB`;
   }
 
   async function apiFetch(url, options = {}) {
@@ -55,6 +68,12 @@
 
       loadingEl.classList.add('hidden');
       const collections = data.collections || [];
+
+      statTotalCollections.textContent = String(collections.length);
+      statActiveCollections.textContent = String(collections.filter((c) => c.isActive).length);
+      statTotalUploads.textContent = String(
+        collections.reduce((sum, c) => sum + (c.uploadCount || 0), 0)
+      );
 
       if (collections.length === 0) {
         emptyEl.classList.remove('hidden');
@@ -83,8 +102,8 @@
       titleDiv.className = 'font-medium text-slate-900';
       titleDiv.textContent = col.title;
       const metaDiv = document.createElement('div');
-      metaDiv.className = 'text-xs text-slate-500';
-      metaDiv.textContent = `${col.allowedTypes.join(', ')} • ${col.maxFileMb} MB`;
+      metaDiv.className = 'text-xs text-slate-500 tabular-nums';
+      metaDiv.textContent = `${col.allowedTypes.join(', ')} • ${formatMaxMb(col.maxFileMb)}`;
       tdTitle.appendChild(titleDiv);
       tdTitle.appendChild(metaDiv);
 
@@ -232,6 +251,19 @@
   }
 
   modalClose.addEventListener('click', () => modal.classList.add('hidden'));
+  modal.addEventListener('click', (e) => {
+    if (e.target === modal) modal.classList.add('hidden');
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+      modal.classList.add('hidden');
+    }
+  });
+  presetBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      maxMbInput.value = btn.getAttribute('data-preset-mb');
+    });
+  });
   modalPrev.addEventListener('click', () => {
     if (activeModalPage > 1) {
       openUploadsModal(activeModalCollectionId, modalTitle.textContent.replace(/^Uploads — /, ''), activeModalPage - 1);
@@ -270,9 +302,9 @@
       }
 
       createForm.reset();
-      document.getElementById('col-types').value = 'jpg,jpeg,png,webp,pdf';
-      document.getElementById('col-max-mb').value = '10';
-      document.getElementById('col-max-files').value = '10';
+      document.getElementById('col-types').value = 'jpg,jpeg,png,webp,pdf,mp4,zip';
+      document.getElementById('col-max-mb').value = '61440';
+      document.getElementById('col-max-files').value = '20';
       document.getElementById('col-subfolder').checked = true;
       loadCollections();
     } catch (err) {

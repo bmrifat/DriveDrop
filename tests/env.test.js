@@ -1,3 +1,5 @@
+jest.mock('dotenv', () => ({ config: jest.fn() }));
+
 describe('env validation', () => {
   const originalEnv = process.env;
 

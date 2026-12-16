@@ -186,30 +186,59 @@
         }
       } else if (item.status === 'uploading') {
         const span = document.createElement('span');
-        span.className = 'text-xs font-semibold text-indigo-600';
+        span.className = 'text-xs font-semibold text-indigo-600 tabular-nums';
         span.textContent = `${item.progress}%`;
         statusWrap.appendChild(span);
       } else if (item.status === 'success') {
-        const span = document.createElement('span');
-        span.className = 'text-xs font-semibold text-emerald-600';
-        span.textContent = '✅ Uploaded';
-        statusWrap.appendChild(span);
+        const badge = document.createElement('span');
+        badge.className = 'inline-flex items-center gap-1 text-xs font-semibold text-emerald-700';
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'h-4 w-4');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-linejoin', 'round');
+        path.setAttribute('d', 'M9 12.75L11.25 15 15 9.75M21 12a9 9 0 11-18 0 9 9 0 0118 0z');
+        svg.appendChild(path);
+        const text = document.createElement('span');
+        text.textContent = 'Uploaded';
+        badge.appendChild(svg);
+        badge.appendChild(text);
+        statusWrap.appendChild(badge);
       } else if (item.status === 'failed') {
-        const span = document.createElement('span');
-        span.className = 'text-xs font-semibold text-rose-600';
-        span.textContent = '❌ Failed';
-        statusWrap.appendChild(span);
+        const badge = document.createElement('span');
+        badge.className = 'inline-flex items-center gap-1 text-xs font-semibold text-rose-700';
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('class', 'h-4 w-4');
+        svg.setAttribute('aria-hidden', 'true');
+        svg.setAttribute('fill', 'none');
+        svg.setAttribute('viewBox', '0 0 24 24');
+        svg.setAttribute('stroke', 'currentColor');
+        svg.setAttribute('stroke-width', '2');
+        const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        path.setAttribute('stroke-linecap', 'round');
+        path.setAttribute('stroke-linejoin', 'round');
+        path.setAttribute('d', 'M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z');
+        svg.appendChild(path);
+        const text = document.createElement('span');
+        text.textContent = 'Failed';
+        badge.appendChild(svg);
+        badge.appendChild(text);
+        statusWrap.appendChild(badge);
 
         if (!isUploading) {
           const retryBtn = document.createElement('button');
           retryBtn.type = 'button';
           retryBtn.className =
-            'rounded-lg bg-rose-100 px-2 py-1 text-xs font-medium text-rose-700 hover:bg-rose-200';
+            'min-h-[36px] rounded-lg bg-rose-100 px-2.5 py-1 text-xs font-semibold text-rose-800 transition hover:bg-rose-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600';
           retryBtn.textContent = 'Retry';
           retryBtn.addEventListener('click', () => {
             item.status = 'pending';
             item.error = null;
-            item.progress = 0;
             startUpload();
           });
           statusWrap.appendChild(retryBtn);
