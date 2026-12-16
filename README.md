@@ -4,9 +4,9 @@ Link-based file collection web app. Admins create collections that automatically
 
 ## Stack
 
-- **Backend:** Node.js 20+, Express
-- **Database:** MySQL 8 (`mysql2/promise`, prepared statements)
-- **Storage:** Google Drive API v3 (OAuth2 refresh token, `drive.file` scope)
+- **Backend:** Node.js 20+, Express (Vercel Serverless ready via `api/index.js`)
+- **Database:** MySQL 8 (`mysql2/promise`, prepared statements, optional `DB_SSL=true`)
+- **Storage:** Google Drive API v3 (OAuth2 refresh token, `drive.file` scope, direct-to-Drive chunked resumable uploads up to 100 GB)
 - **Frontend:** HTML, Tailwind CSS (CDN), vanilla JavaScript
 
 ---
