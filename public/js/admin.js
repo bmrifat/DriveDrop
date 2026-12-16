@@ -23,9 +23,18 @@
   const modalPageInfo = document.getElementById('modal-page-info');
   const modalPrev = document.getElementById('modal-prev');
   const modalNext = document.getElementById('modal-next');
+  const modalSearch = document.getElementById('modal-search');
+
+  const qrModal = document.getElementById('qr-modal');
+  const qrTitle = document.getElementById('qr-title');
+  const qrImg = document.getElementById('qr-img');
+  const qrUrl = document.getElementById('qr-url');
+  const qrDownload = document.getElementById('qr-download');
+  const qrClose = document.getElementById('qr-close');
 
   let activeModalCollectionId = null;
   let activeModalPage = 1;
+  let loadedUploads = [];
 
   function formatBytes(bytes) {
     if (bytes < 1024) return `${bytes} B`;
@@ -132,6 +141,20 @@
           }, 1500);
         });
         actionsWrap.appendChild(copyBtn);
+
+        const qrBtn = document.createElement('button');
+        qrBtn.type = 'button';
+        qrBtn.className = 'rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100';
+        qrBtn.textContent = 'QR';
+        qrBtn.addEventListener('click', () => {
+          const qrSrc = `https://api.qrserver.com/v1/create-qr-code/?size=240x240&data=${encodeURIComponent(col.uploadUrl)}`;
+          qrTitle.textContent = col.title;
+          qrImg.src = qrSrc;
+          qrUrl.textContent = col.uploadUrl;
+          qrDownload.href = qrSrc;
+          qrModal.classList.remove('hidden');
+        });
+        actionsWrap.appendChild(qrBtn);
       }
 
       const driveLink = document.createElement('a');
@@ -172,10 +195,40 @@
     }
   }
 
+  function renderModalRows(uploads) {
+    modalTbody.textContent = '';
+    for (const u of uploads) {
+      const tr = document.createElement('tr');
+
+      const tdName = document.createElement('td');
+      tdName.className = 'py-2 pr-3 font-medium text-slate-800';
+      tdName.textContent = u.uploaderName;
+
+      const tdFile = document.createElement('td');
+      tdFile.className = 'py-2 px-3 text-slate-600 break-all';
+      tdFile.textContent = u.originalName;
+
+      const tdSize = document.createElement('td');
+      tdSize.className = 'py-2 px-3 text-slate-600 whitespace-nowrap tabular-nums';
+      tdSize.textContent = formatBytes(u.sizeBytes);
+
+      const tdTime = document.createElement('td');
+      tdTime.className = 'py-2 pl-3 text-slate-500 whitespace-nowrap';
+      tdTime.textContent = new Date(u.uploadedAt).toLocaleString();
+
+      tr.appendChild(tdName);
+      tr.appendChild(tdFile);
+      tr.appendChild(tdSize);
+      tr.appendChild(tdTime);
+      modalTbody.appendChild(tr);
+    }
+  }
+
   async function openUploadsModal(collectionId, title, page) {
     activeModalCollectionId = collectionId;
     activeModalPage = page;
     modalTitle.textContent = `Uploads — ${title}`;
+    modalSearch.value = '';
     modal.classList.remove('hidden');
 
     modalLoading.classList.remove('hidden');
@@ -190,40 +243,14 @@
       if (!res.ok) throw new Error(data.error || 'Failed to load uploads');
 
       modalLoading.classList.add('hidden');
-      const uploads = data.uploads || [];
+      loadedUploads = data.uploads || [];
 
-      if (uploads.length === 0) {
+      if (loadedUploads.length === 0) {
         modalEmpty.classList.remove('hidden');
         return;
       }
 
-      modalTbody.textContent = '';
-      for (const u of uploads) {
-        const tr = document.createElement('tr');
-
-        const tdName = document.createElement('td');
-        tdName.className = 'py-2 pr-3 font-medium text-slate-800';
-        tdName.textContent = u.uploaderName;
-
-        const tdFile = document.createElement('td');
-        tdFile.className = 'py-2 px-3 text-slate-600 break-all';
-        tdFile.textContent = u.originalName;
-
-        const tdSize = document.createElement('td');
-        tdSize.className = 'py-2 px-3 text-slate-600 whitespace-nowrap';
-        tdSize.textContent = formatBytes(u.sizeBytes);
-
-        const tdTime = document.createElement('td');
-        tdTime.className = 'py-2 pl-3 text-slate-500 whitespace-nowrap';
-        tdTime.textContent = new Date(u.uploadedAt).toLocaleString();
-
-        tr.appendChild(tdName);
-        tr.appendChild(tdFile);
-        tr.appendChild(tdSize);
-        tr.appendChild(tdTime);
-        modalTbody.appendChild(tr);
-      }
-
+      renderModalRows(loadedUploads);
       modalTableWrap.classList.remove('hidden');
 
       const { page: curPage, totalPages, total } = data.pagination;
@@ -239,13 +266,31 @@
     }
   }
 
+  modalSearch.addEventListener('input', () => {
+    const q = modalSearch.value.trim().toLowerCase();
+    const filtered = q
+      ? loadedUploads.filter(
+          (u) =>
+            u.uploaderName.toLowerCase().includes(q) ||
+            u.originalName.toLowerCase().includes(q)
+        )
+      : loadedUploads;
+    renderModalRows(filtered);
+  });
+
+  qrClose.addEventListener('click', () => qrModal.classList.add('hidden'));
+  qrModal.addEventListener('click', (e) => {
+    if (e.target === qrModal) qrModal.classList.add('hidden');
+  });
+
   modalClose.addEventListener('click', () => modal.classList.add('hidden'));
   modal.addEventListener('click', (e) => {
     if (e.target === modal) modal.classList.add('hidden');
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
-      modal.classList.add('hidden');
+    if (e.key === 'Escape') {
+      if (!modal.classList.contains('hidden')) modal.classList.add('hidden');
+      if (!qrModal.classList.contains('hidden')) qrModal.classList.add('hidden');
     }
   });
   modalPrev.addEventListener('click', () => {

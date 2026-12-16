@@ -11,6 +11,8 @@
   const nameErrorEl = document.getElementById('name-error');
   const dropZone = document.getElementById('drop-zone');
   const fileInput = document.getElementById('file-input');
+  const folderInput = document.getElementById('folder-input');
+  const chooseFolderBtn = document.getElementById('choose-folder-btn');
   const fileListWrapper = document.getElementById('file-list-wrapper');
   const fileListEl = document.getElementById('file-list');
   const uploadBtn = document.getElementById('upload-btn');
@@ -187,7 +189,9 @@
       } else if (item.status === 'uploading') {
         const span = document.createElement('span');
         span.className = 'text-xs font-semibold text-indigo-600 tabular-nums';
-        span.textContent = `${item.progress}%`;
+        span.textContent = item.speedText
+          ? `${item.progress}% • ${item.speedText}`
+          : `${item.progress}%`;
         statusWrap.appendChild(span);
       } else if (item.status === 'success') {
         const badge = document.createElement('span');
@@ -350,6 +354,18 @@
 
       let offset = item.offset || 0;
       let driveFile = null;
+      const uploadStartTime = Date.now();
+      const startOffset = offset;
+
+      function formatEta(seconds) {
+        if (!Number.isFinite(seconds) || seconds < 0) return '';
+        if (seconds < 60) return `${Math.ceil(seconds)}s left`;
+        const mins = Math.floor(seconds / 60);
+        const secs = Math.floor(seconds % 60);
+        if (mins < 60) return `${mins}m ${secs}s left`;
+        const hrs = Math.floor(mins / 60);
+        return `${hrs}h ${mins % 60}m left`;
+      }
 
       while (offset < total) {
         const end = Math.min(offset + CHUNK_SIZE, total) - 1;
@@ -360,7 +376,15 @@
         while (attempt < 3) {
           try {
             result = await uploadChunkXhr(item.uploadUrl, chunk, offset, end, total, (loaded) => {
-              item.progress = Math.min(99, Math.round(((offset + loaded) / total) * 100));
+              const uploadedNow = offset + loaded;
+              item.progress = Math.min(99, Math.round((uploadedNow / total) * 100));
+              const elapsedSec = (Date.now() - uploadStartTime) / 1000;
+              if (elapsedSec > 0.5) {
+                const bytesPerSec = (uploadedNow - startOffset) / elapsedSec;
+                const mbPerSec = bytesPerSec / (1024 * 1024);
+                const eta = bytesPerSec > 0 ? formatEta((total - uploadedNow) / bytesPerSec) : '';
+                item.speedText = `${mbPerSec.toFixed(1)} MB/s${eta ? ` • ${eta}` : ''}`;
+              }
               renderQueue();
             });
             break;
@@ -453,6 +477,53 @@
     }
   });
 
+  chooseFolderBtn.addEventListener('click', () => folderInput.click());
+  folderInput.addEventListener('change', (e) => {
+    if (e.target.files.length > 0) {
+      addFiles(e.target.files);
+      folderInput.value = '';
+    }
+  });
+
+  async function collectDroppedEntries(items) {
+    const collected = [];
+    async function traverse(entry) {
+      if (entry.isFile) {
+        await new Promise((resolve) => {
+          entry.file((f) => {
+            collected.push(f);
+            resolve();
+          }, () => resolve());
+        });
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        await new Promise((resolve) => {
+          const readBatch = () => {
+            reader.readEntries(async (entries) => {
+              if (!entries.length) {
+                resolve();
+                return;
+              }
+              for (const child of entries) {
+                await traverse(child);
+              }
+              readBatch();
+            }, () => resolve());
+          };
+          readBatch();
+        });
+      }
+    }
+
+    for (const item of Array.from(items)) {
+      const entry = item.webkitGetAsEntry ? item.webkitGetAsEntry() : null;
+      if (entry) {
+        await traverse(entry);
+      }
+    }
+    return collected;
+  }
+
   dropZone.addEventListener('dragover', (e) => {
     e.preventDefault();
     dropZone.classList.add('border-indigo-500', 'bg-indigo-50');
@@ -462,9 +533,16 @@
     dropZone.classList.remove('border-indigo-500', 'bg-indigo-50');
   });
 
-  dropZone.addEventListener('drop', (e) => {
+  dropZone.addEventListener('drop', async (e) => {
     e.preventDefault();
     dropZone.classList.remove('border-indigo-500', 'bg-indigo-50');
+    if (e.dataTransfer.items && e.dataTransfer.items.length > 0 && e.dataTransfer.items[0].webkitGetAsEntry) {
+      const files = await collectDroppedEntries(e.dataTransfer.items);
+      if (files.length > 0) {
+        addFiles(files);
+        return;
+      }
+    }
     if (e.dataTransfer.files.length > 0) {
       addFiles(e.dataTransfer.files);
     }
