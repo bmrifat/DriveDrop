@@ -3,6 +3,9 @@
   const createForm = document.getElementById('create-form');
   const createBtn = document.getElementById('create-btn');
   const createError = document.getElementById('create-error');
+  const createdBanner = document.getElementById('created-banner');
+  const createdUrlEl = document.getElementById('created-url');
+  const createdCopyBtn = document.getElementById('created-copy-btn');
   const refreshBtn = document.getElementById('refresh-btn');
 
   const loadingEl = document.getElementById('collections-loading');
@@ -335,6 +338,11 @@
       document.getElementById('col-max-mb').value = '61440';
       document.getElementById('col-max-files').value = '20';
       document.getElementById('col-subfolder').checked = true;
+
+      if (data.uploadUrl) {
+        createdUrlEl.textContent = data.uploadUrl;
+        createdBanner.classList.remove('hidden');
+      }
       loadCollections();
     } catch (err) {
       if (err.message === 'Unauthorized') return;
@@ -344,6 +352,16 @@
       createBtn.disabled = false;
       createBtn.textContent = 'Create Link';
     }
+  });
+
+  createdCopyBtn.addEventListener('click', async () => {
+    const url = createdUrlEl.textContent;
+    if (!url) return;
+    await navigator.clipboard.writeText(url);
+    createdCopyBtn.textContent = 'Copied!';
+    setTimeout(() => {
+      createdCopyBtn.textContent = 'Copy Link';
+    }, 1500);
   });
 
   logoutBtn.addEventListener('click', async () => {
