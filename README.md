@@ -101,3 +101,6 @@ npm test
      ```
 4. **SSL:** Provision TLS with Certbot / Let's Encrypt (`certbot --nginx`).
 5. **Backups & Monitoring:** Schedule a daily `mysqldump` cron job for the `drivedrop` database and monitor `GET /health`.
+
+
+develop by BM_Rifat [EMAIL_ADDRESS] bmrifat93@gmail.com
