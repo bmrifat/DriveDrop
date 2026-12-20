@@ -17,6 +17,7 @@
   const fileListEl = document.getElementById('file-list');
   const uploadBtn = document.getElementById('upload-btn');
   const clearCompletedBtn = document.getElementById('clear-completed-btn');
+  const uploadSummaryEl = document.getElementById('upload-summary');
 
   let collectionConfig = null;
   let queue = [];
@@ -447,6 +448,7 @@
     nameErrorEl.classList.add('hidden');
 
     isUploading = true;
+    uploadSummaryEl.classList.add('hidden');
     renderQueue();
 
     for (const item of queue) {
@@ -460,6 +462,19 @@
 
     isUploading = false;
     renderQueue();
+
+    const successCount = queue.filter((i) => i.status === 'success').length;
+    const failedCount = queue.filter((i) => i.status === 'failed').length;
+    if (successCount > 0 || failedCount > 0) {
+      uploadSummaryEl.className =
+        failedCount === 0
+          ? 'rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-center text-sm font-medium text-emerald-800'
+          : 'rounded-xl border border-amber-200 bg-amber-50 px-3.5 py-2.5 text-center text-sm font-medium text-amber-800';
+      uploadSummaryEl.textContent =
+        failedCount === 0
+          ? `All ${successCount} file${successCount === 1 ? '' : 's'} uploaded successfully.`
+          : `${successCount} uploaded, ${failedCount} failed. Use Retry on failed items.`;
+    }
   }
 
   dropZone.addEventListener('click', () => fileInput.click());
