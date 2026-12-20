@@ -58,7 +58,9 @@ describe('DriveDrop API', () => {
   test('GET /health returns 200', async () => {
     const res = await request(app).get('/health');
     expect(res.status).toBe(200);
-    expect(res.body).toEqual({ ok: true });
+    expect(res.body.ok).toBe(true);
+    expect(typeof res.body.uptime).toBe('number');
+    expect(typeof res.body.timestamp).toBe('string');
   });
 
   test('protected admin routes return 401 without cookie', async () => {
