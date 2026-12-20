@@ -560,5 +560,12 @@
 
   uploadBtn.addEventListener('click', startUpload);
 
+  window.addEventListener('beforeunload', (e) => {
+    if (isUploading) {
+      e.preventDefault();
+      e.returnValue = '';
+    }
+  });
+
   loadCollection();
 })();
