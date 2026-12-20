@@ -27,6 +27,7 @@
   const modalPrev = document.getElementById('modal-prev');
   const modalNext = document.getElementById('modal-next');
   const modalSearch = document.getElementById('modal-search');
+  const modalExportCsv = document.getElementById('modal-export-csv');
 
   const qrModal = document.getElementById('qr-modal');
   const qrTitle = document.getElementById('qr-title');
@@ -268,6 +269,33 @@
       modalError.classList.remove('hidden');
     }
   }
+
+  function escapeCsvCell(value) {
+    const str = String(value ?? '');
+    if (/[",\n\r]/.test(str)) {
+      return `"${str.replace(/"/g, '""')}"`;
+    }
+    return str;
+  }
+
+  modalExportCsv.addEventListener('click', () => {
+    if (loadedUploads.length === 0) return;
+    const header = ['Uploader', 'File Name', 'Size (Bytes)', 'Uploaded At'];
+    const rows = loadedUploads.map((u) => [
+      escapeCsvCell(u.uploaderName),
+      escapeCsvCell(u.originalName),
+      escapeCsvCell(u.sizeBytes),
+      escapeCsvCell(new Date(u.uploadedAt).toISOString()),
+    ]);
+    const csv = [header.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `drivedrop-uploads-${activeModalCollectionId || 'export'}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
 
   modalSearch.addEventListener('input', () => {
     const q = modalSearch.value.trim().toLowerCase();
