@@ -54,6 +54,27 @@
     return `${mb} MB`;
   }
 
+  async function copyWithFeedback(button, text) {
+    if (!text) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+    }
+    const originalText = button.textContent;
+    button.textContent = 'Copied!';
+    setTimeout(() => {
+      button.textContent = originalText;
+    }, 1500);
+  }
+
   async function apiFetch(url, options = {}) {
     const res = await fetch(url, options);
     if (res.status === 401) {
@@ -137,13 +158,7 @@
         copyBtn.type = 'button';
         copyBtn.className = 'rounded-lg border border-slate-300 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100';
         copyBtn.textContent = 'Copy Link';
-        copyBtn.addEventListener('click', async () => {
-          await navigator.clipboard.writeText(col.uploadUrl);
-          copyBtn.textContent = 'Copied!';
-          setTimeout(() => {
-            copyBtn.textContent = 'Copy Link';
-          }, 1500);
-        });
+        copyBtn.addEventListener('click', () => copyWithFeedback(copyBtn, col.uploadUrl));
         actionsWrap.appendChild(copyBtn);
 
         const qrBtn = document.createElement('button');
@@ -382,14 +397,8 @@
     }
   });
 
-  createdCopyBtn.addEventListener('click', async () => {
-    const url = createdUrlEl.textContent;
-    if (!url) return;
-    await navigator.clipboard.writeText(url);
-    createdCopyBtn.textContent = 'Copied!';
-    setTimeout(() => {
-      createdCopyBtn.textContent = 'Copy Link';
-    }, 1500);
+  createdCopyBtn.addEventListener('click', () => {
+    copyWithFeedback(createdCopyBtn, createdUrlEl.textContent);
   });
 
   logoutBtn.addEventListener('click', async () => {
