@@ -18,6 +18,7 @@
   const uploadBtn = document.getElementById('upload-btn');
   const clearCompletedBtn = document.getElementById('clear-completed-btn');
   const uploadSummaryEl = document.getElementById('upload-summary');
+  const queueStatsEl = document.getElementById('queue-stats');
 
   let collectionConfig = null;
   let queue = [];
@@ -122,6 +123,9 @@
 
     fileListWrapper.classList.remove('hidden');
     fileListEl.textContent = '';
+
+    const totalBytes = queue.reduce((sum, i) => sum + (i.file?.size || 0), 0);
+    queueStatsEl.textContent = `(${queue.length} file${queue.length === 1 ? '' : 's'} • ${formatBytes(totalBytes)})`;
 
     const hasFinished = queue.some((i) => i.status === 'success');
     clearCompletedBtn.classList.toggle('hidden', !hasFinished || isUploading);

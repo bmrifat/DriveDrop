@@ -97,8 +97,11 @@
       </div>
 
       <div id="file-list-wrapper" class="hidden space-y-3" aria-live="polite">
-        <div class="flex items-center justify-between">
-          <h2 class="text-sm font-semibold text-slate-800">Selected Files</h2>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-baseline gap-2">
+            <h2 class="text-sm font-semibold text-slate-800">Selected Files</h2>
+            <span id="queue-stats" class="text-xs text-slate-500 tabular-nums"></span>
+          </div>
           <button
             id="clear-completed-btn"
             type="button"
