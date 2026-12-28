@@ -88,6 +88,14 @@
     const maxBytes = collectionConfig.maxFileMb * 1024 * 1024;
 
     for (const file of Array.from(fileList)) {
+      const isDuplicate = queue.some(
+        (existing) =>
+          existing.file.name === file.name &&
+          existing.file.size === file.size &&
+          existing.file.lastModified === file.lastModified
+      );
+      if (isDuplicate) continue;
+
       const ext = getExtension(file.name);
       let preError = null;
 
