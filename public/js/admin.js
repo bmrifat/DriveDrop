@@ -126,7 +126,15 @@
       titleDiv.textContent = col.title;
       const metaDiv = document.createElement('div');
       metaDiv.className = 'text-xs text-slate-500 tabular-nums';
-      metaDiv.textContent = `${col.allowedTypes.join(', ')} • ${formatMaxMb(col.maxFileMb)}`;
+      const metaParts = [
+        col.allowedTypes.join(', '),
+        formatMaxMb(col.maxFileMb),
+        `max ${col.maxFilesPerUser}/user`,
+      ];
+      if (col.expiresAt) {
+        metaParts.push(`expires ${new Date(col.expiresAt).toLocaleDateString()}`);
+      }
+      metaDiv.textContent = metaParts.join(' • ');
       tdTitle.appendChild(titleDiv);
       tdTitle.appendChild(metaDiv);
 
