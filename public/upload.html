@@ -102,13 +102,22 @@
             <h2 class="text-sm font-semibold text-slate-800">Selected Files</h2>
             <span id="queue-stats" class="text-xs text-slate-500 tabular-nums"></span>
           </div>
-          <button
-            id="clear-completed-btn"
-            type="button"
-            class="hidden min-h-[36px] rounded-lg px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
-          >
-            Clear finished
-          </button>
+          <div class="flex items-center gap-1.5">
+            <button
+              id="retry-failed-btn"
+              type="button"
+              class="hidden min-h-[36px] rounded-lg px-2.5 text-xs font-medium text-rose-700 hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-600"
+            >
+              Retry failed
+            </button>
+            <button
+              id="clear-completed-btn"
+              type="button"
+              class="hidden min-h-[36px] rounded-lg px-2.5 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+            >
+              Clear finished
+            </button>
+          </div>
         </div>
         <ul id="file-list" class="space-y-2.5"></ul>
       </div>
