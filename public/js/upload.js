@@ -601,6 +601,14 @@
   });
 
   uploadBtn.addEventListener('click', startUpload);
+  nameInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      if (!uploadBtn.disabled) {
+        startUpload();
+      }
+    }
+  });
 
   window.addEventListener('beforeunload', (e) => {
     if (isUploading) {
