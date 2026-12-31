@@ -17,6 +17,7 @@
   const fileListEl = document.getElementById('file-list');
   const uploadBtn = document.getElementById('upload-btn');
   const clearCompletedBtn = document.getElementById('clear-completed-btn');
+  const clearAllBtn = document.getElementById('clear-all-btn');
   const retryFailedBtn = document.getElementById('retry-failed-btn');
   const uploadSummaryEl = document.getElementById('upload-summary');
   const queueStatsEl = document.getElementById('queue-stats');
@@ -138,6 +139,7 @@
 
     const hasFinished = queue.some((i) => i.status === 'success');
     clearCompletedBtn.classList.toggle('hidden', !hasFinished || isUploading);
+    clearAllBtn.classList.toggle('hidden', queue.length === 0 || isUploading);
 
     const hasFailed = queue.some((i) => i.status === 'failed');
     retryFailedBtn.classList.toggle('hidden', !hasFailed || isUploading);
@@ -586,6 +588,16 @@
       }
       return item.status !== 'success';
     });
+    renderQueue();
+  });
+
+  clearAllBtn.addEventListener('click', () => {
+    if (isUploading) return;
+    for (const item of queue) {
+      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
+    }
+    queue = [];
+    uploadSummaryEl.classList.add('hidden');
     renderQueue();
   });
 
