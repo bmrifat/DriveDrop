@@ -17,12 +17,12 @@
   - Direct-to-Drive 16 MB chunked resumable upload (`/api/upload/:token/init` + `/complete`) supporting up to 100 GB (60 GB+ tested via unit/API mocks) without hitting Vercel's 4.5 MB payload limit.
   - Magic-byte verification (`file-type@16`) and uploader name sanitization (`src/utils/sanitize.js`).
 - **Frontend UI:**
-  - Mobile-first Upload Page (`public/upload.html`, `public/js/upload.js`): `Noto Sans Bengali` font support, file & folder drag-and-drop / picker, duplicate skipping, live speed (`MB/s`) & ETA, retry/resume, batch summary, and tab-close warning.
-  - Admin Dashboard (`public/admin.html`, `public/js/admin.js`, `public/admin-login.html`): streamlined collection creation (`100 MB`–`100 GB`), QR code modal, uploads viewer with search/filter & CSV export, status toggle, and safe DB-only delete.
+  - Mobile-first Upload Page (`public/upload.html`, `public/js/upload.js`): `Noto Sans Bengali` font support, file & folder drag-and-drop / picker, duplicate skipping, live speed (`MB/s`) & ETA, retry/resume, batch retry/clear, batch summary, and tab-close warning.
+  - Admin Dashboard (`public/admin.html`, `public/js/admin.js`, `public/admin-login.html`): streamlined collection creation (`100 MB`–`100 GB`), collection search filter, password visibility toggle on login, QR code modal, uploads viewer with search/filter & CSV export, status toggle, and safe DB-only delete.
 - **Deployment, Docs & Tests:**
   - Vercel serverless entry (`api/index.js`, `vercel.json`) with `os.tmpdir()` fallback.
   - `README.md`, `DECISIONS.md`, `.env.example`, `.editorconfig`, `.nvmrc`.
-  - Jest + Supertest suite: **7 test suites, 33 tests passing** (`npm test`).
+  - Jest + Supertest suite: **8 test suites, 37 tests passing** (`npm test`).
 
 ---
 
