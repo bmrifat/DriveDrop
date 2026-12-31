@@ -13,6 +13,7 @@
   const errorEl = document.getElementById('collections-error');
   const tableWrap = document.getElementById('collections-table-wrap');
   const tbody = document.getElementById('collections-tbody');
+  const collectionsSearch = document.getElementById('collections-search');
 
   const modal = document.getElementById('uploads-modal');
   const modalTitle = document.getElementById('modal-title');
@@ -39,6 +40,7 @@
   let activeModalCollectionId = null;
   let activeModalPage = 1;
   let loadedUploads = [];
+  let loadedCollections = [];
 
   function formatBytes(bytes) {
     if (bytes < 1024) return `${bytes} B`;
@@ -96,14 +98,14 @@
       if (!res.ok) throw new Error(data.error || 'Failed to load collections');
 
       loadingEl.classList.add('hidden');
-      const collections = data.collections || [];
+      loadedCollections = data.collections || [];
 
-      if (collections.length === 0) {
+      if (loadedCollections.length === 0) {
         emptyEl.classList.remove('hidden');
         return;
       }
 
-      renderCollections(collections);
+      filterAndRenderCollections();
       tableWrap.classList.remove('hidden');
     } catch (err) {
       if (err.message === 'Unauthorized') return;
@@ -111,6 +113,14 @@
       errorEl.textContent = err.message;
       errorEl.classList.remove('hidden');
     }
+  }
+
+  function filterAndRenderCollections() {
+    const q = collectionsSearch.value.trim().toLowerCase();
+    const filtered = q
+      ? loadedCollections.filter((c) => c.title.toLowerCase().includes(q))
+      : loadedCollections;
+    renderCollections(filtered);
   }
 
   function renderCollections(collections) {
@@ -414,6 +424,7 @@
     window.location.href = '/admin-login.html';
   });
 
+  collectionsSearch.addEventListener('input', filterAndRenderCollections);
   refreshBtn.addEventListener('click', loadCollections);
 
   loadCollections();
