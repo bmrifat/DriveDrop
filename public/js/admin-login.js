@@ -2,8 +2,16 @@
   const form = document.getElementById('login-form');
   const emailInput = document.getElementById('email');
   const passwordInput = document.getElementById('password');
+  const togglePasswordBtn = document.getElementById('toggle-password-btn');
   const errorEl = document.getElementById('login-error');
   const submitBtn = document.getElementById('login-btn');
+
+  togglePasswordBtn.addEventListener('click', () => {
+    const isPassword = passwordInput.type === 'password';
+    passwordInput.type = isPassword ? 'text' : 'password';
+    togglePasswordBtn.textContent = isPassword ? 'Hide' : 'Show';
+    togglePasswordBtn.setAttribute('aria-label', isPassword ? 'Hide password' : 'Show password');
+  });
 
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
