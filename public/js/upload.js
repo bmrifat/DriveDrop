@@ -26,6 +26,13 @@
   let queue = [];
   let isUploading = false;
 
+  try {
+    const savedName = localStorage.getItem('drivedrop_uploader_name');
+    if (savedName) nameInput.value = savedName;
+  } catch {
+    // ignore storage access errors
+  }
+
   function formatBytes(bytes) {
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -464,6 +471,11 @@
       return;
     }
     nameErrorEl.classList.add('hidden');
+    try {
+      localStorage.setItem('drivedrop_uploader_name', trimmedName);
+    } catch {
+      // ignore storage access errors
+    }
 
     isUploading = true;
     uploadSummaryEl.classList.add('hidden');
