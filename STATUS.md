@@ -22,7 +22,7 @@
 - **Deployment, Docs & Tests:**
   - Vercel serverless entry (`api/index.js`, `vercel.json`) with `os.tmpdir()` fallback.
   - `README.md`, `DECISIONS.md`, `.env.example`, `.editorconfig`, `.nvmrc`.
-  - Jest + Supertest suite: **8 test suites, 37 tests passing** (`npm test`).
+  - Jest + Supertest suite: **9 test suites, 40 tests passing** (`npm test`).
 
 ---
 
