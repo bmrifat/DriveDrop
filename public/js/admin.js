@@ -126,6 +126,17 @@
   function renderCollections(collections) {
     tbody.textContent = '';
 
+    if (collections.length === 0) {
+      const tr = document.createElement('tr');
+      const td = document.createElement('td');
+      td.colSpan = 4;
+      td.className = 'py-6 text-center text-sm text-slate-500';
+      td.textContent = 'No matching links found.';
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+      return;
+    }
+
     for (const col of collections) {
       const tr = document.createElement('tr');
 
