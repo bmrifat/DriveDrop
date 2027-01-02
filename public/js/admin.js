@@ -366,6 +366,14 @@
     if (e.key === 'Escape') {
       if (!modal.classList.contains('hidden')) modal.classList.add('hidden');
       if (!qrModal.classList.contains('hidden')) qrModal.classList.add('hidden');
+      return;
+    }
+    if (
+      e.key === '/' &&
+      !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)
+    ) {
+      e.preventDefault();
+      collectionsSearch.focus();
     }
   });
   modalPrev.addEventListener('click', () => {
