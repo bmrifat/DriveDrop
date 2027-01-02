@@ -97,6 +97,12 @@ npm test
 - **Public:** `GET /health`, `GET /u/:token`, `GET /api/link/:token`, `POST /api/upload/:token`, `POST /api/upload/:token/init`, `POST /api/upload/:token/complete`
 - **Admin:** `POST /api/admin/login`, `POST /api/admin/logout`, `GET /api/admin/collections`, `POST /api/admin/collections`, `GET /api/admin/collections/:id/uploads`, `PATCH /api/admin/collections/:id/toggle`, `DELETE /api/admin/collections/:id`
 
+## Security
+
+- Admin sessions use `httpOnly`, `SameSite=Strict` JWT cookies (`Secure` in production).
+- Rate limiting protects login (`5/15m/IP`) and upload endpoints (`30/10m/IP`).
+- Extension + magic-byte checks (`file-type`), prepared MySQL statements, Helmet CSP, and `robots.txt` (`Disallow: /`) are enabled by default.
+
 ---
 
 ## Deploying to Vercel
